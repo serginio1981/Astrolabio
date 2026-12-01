@@ -78,7 +78,7 @@ const EXAMPLES = [
   { id: 'ex-cote', example: true, name: 'Cote', date: '2006-09-21', time: '21:00', unknown: false, city: 'Popayán|Colombia' },
   { id: 'ex-sergio', example: true, name: 'Sergio', date: '1981-04-21', time: '02:00', unknown: false, city: 'Concepción|Chile' },
 ];
-const findCity = (id) => CITIES.find((c) => `${c.name}|${c.country}` === id) || null;
+const findCity = (id) => CITIES.find((c) => cityKey(c) === id) || CITIES.find((c) => `${c.name}|${c.country}` === id) || null;
 let TZS = [];
 try { TZS = Intl.supportedValuesOf('timeZone'); } catch (e) { /* navegador antiguo */ }
 if (!TZS.length) TZS = [...new Set(CITIES.map((c) => c.tz))].sort();
@@ -131,16 +131,18 @@ function refreshLoadSelects() {
 }
 
 function citySearch(q) {
-  const n = normTxt(q);
+  const n = normTxt(q).replace(/[,.]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!n) return [];
+  const words = n.split(' ');
   const scored = [];
   for (const c of CITIES) {
-    const name = normTxt(c.name), full = normTxt(`${c.name} ${c.country}`);
+    const name = normTxt(c.name), full = normTxt(`${c.name} ${c.region} ${c.country}`);
     let s = -1;
-    if (name.startsWith(n)) s = 0; else if (name.includes(n)) s = 1; else if (full.includes(n)) s = 2;
+    // «Barbosa Santander» o «Barbosa, Santander» distinguen municipios con el mismo nombre
+    if (name.startsWith(n)) s = 0; else if (name.includes(n)) s = 1; else if (words.every((w) => full.includes(w))) s = 2;
     if (s >= 0) scored.push([s, c]);
   }
-  return scored.sort((a, b) => a[0] - b[0]).slice(0, 12).map((x) => x[1]);
+  return scored.sort((a, b) => a[0] - b[0]).slice(0, 15).map((x) => x[1]);
 }
 
 function setupPerson(p) {
@@ -151,12 +153,12 @@ function setupPerson(p) {
   let items = [], idx = -1;
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); idx = -1; };
   const choose = (c) => {
-    placeSel[p] = c; input.value = `${c.name}, ${c.country}`;
+    placeSel[p] = c; input.value = cityLabel(c);
     $(`#${p}-tz`).value = c.tz; $(`#${p}-lat`).value = ''; $(`#${p}-lon`).value = '';
     close();
   };
   const draw = () => {
-    list.innerHTML = items.map((c, i) => `<li role="option" id="${p}-opt-${i}" aria-selected="${i === idx}" data-i="${i}"><span>${esc(c.name)}</span><small>${esc(c.country)}</small></li>`).join('') ||
+    list.innerHTML = items.map((c, i) => `<li role="option" id="${p}-opt-${i}" aria-selected="${i === idx}" data-i="${i}"><span>${esc(c.name)}</span><small>${esc([c.region, c.country].filter(Boolean).join(', '))}</small></li>`).join('') ||
       '<li aria-disabled="true"><small>Sin resultados. Usa las coordenadas manuales.</small></li>';
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
     if (idx >= 0) input.setAttribute('aria-activedescendant', `${p}-opt-${idx}`); else input.removeAttribute('aria-activedescendant');
@@ -186,7 +188,7 @@ function setupPerson(p) {
 function rawPerson(p) {
   return {
     name: $(`#${p}-name`).value.trim(), date: $(`#${p}-date`).value, time: $(`#${p}-time`).value, unknown: $(`#${p}-unknown`).checked,
-    city: placeSel[p] ? `${placeSel[p].name}|${placeSel[p].country}` : null, placeText: $(`#${p}-place`).value,
+    city: placeSel[p] ? cityKey(placeSel[p]) : null, placeText: $(`#${p}-place`).value,
     lat: $(`#${p}-lat`).value, lon: $(`#${p}-lon`).value, tz: $(`#${p}-tz`).value, example: !!isExample[p],
   };
 }
@@ -197,7 +199,7 @@ function fillPerson(p, r) {
   $(`#${p}-unknown`).checked = !!r.unknown; $(`#${p}-time`).disabled = !!r.unknown;
   const c = r.city ? findCity(r.city) : null;
   placeSel[p] = c;
-  $(`#${p}-place`).value = c ? `${c.name}, ${c.country}` : (r.placeText || '');
+  $(`#${p}-place`).value = c ? cityLabel(c) : (r.placeText || '');
   $(`#${p}-lat`).value = r.lat || ''; $(`#${p}-lon`).value = r.lon || '';
   $(`#${p}-tz`).value = r.tz || (c ? c.tz : BROWSER_TZ);
   $(`#${p}-manual`).open = !!(r.lat && r.lon);
@@ -226,11 +228,11 @@ function readPerson(p) {
     let c = placeSel[p];
     if (!c && r.placeText.trim()) {
       const typed = normTxt(r.placeText);
-      c = CITIES.find((x) => normTxt(`${x.name}, ${x.country}`) === typed) || null;
+      c = CITIES.find((x) => normTxt(cityLabel(x)) === typed || normTxt(`${x.name}, ${x.country}`) === typed) || null;
       if (!c) { const found = citySearch(r.placeText.split(',')[0]); if (found.length) c = found[0]; }
     }
     if (!c) return { error: `${who}elige un lugar de la lista o introduce coordenadas.` };
-    placeSel[p] = c; lat = c.lat; lon = c.lon; zone = c.tz; placeLabel = `${c.name}, ${c.country}`;
+    placeSel[p] = c; lat = c.lat; lon = c.lon; zone = c.tz; placeLabel = cityLabel(c);
   }
   return { data: { name: r.name || 'Sin nombre', y, mo, d, h, mi, unknownTime: r.unknown, lat, lon, zone, placeLabel, example: r.example }, raw: r };
 }

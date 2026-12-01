@@ -19,7 +19,7 @@ node --test      # ejecuta los tests de tests/*.test.js
 
 - `src/head.html` — título, fuentes y CSS (tokens de color con modo claro/oscuro y estilos de impresión).
 - `src/body.html` — marcado de las pestañas y formularios.
-- `src/data.js` — ciudades (`nombre|país|lat|lon|zona IANA`) y textos de interpretación.
+- `src/data.js` — ciudades (`nombre|país|lat|lon|zona IANA|región|1`) y textos de interpretación. La clave guardada de una ciudad es `cityKey(c)`: `nombre|país` para las ciudades antiguas (marcadas con `1`) y `nombre|país|región` para las demás, porque hay municipios con el mismo nombre; no cambies nombres ni coordenadas de las antiguas, o las cartas guardadas cambiarían.
 - `src/engine.js` — cálculo astronómico: `computeChart(input)` recibe `{ y, mo, d, h, mi, zone, lat, lon, unknownTime, houseSystem }` (fecha y hora locales, `mo` 1-12) y devuelve posiciones, casas y aspectos. Usa Astronomy Engine, que se carga de jsDelivr.
 - `src/kin.js` — Kin maya: `kinMaya(y, mo, d)` devuelve `{ kin, sello, tono, nombre }` según el sistema Dreamspell (ancla 21/12/2012 = Kin 207). Los 29 de febrero no cuentan en la distancia de días y devuelven `kin: 0` («Día fuera del tiempo (Hunab Ku 0.0, sin Kin)»).
 - `src/app.js` — interfaz: formularios, ruedas SVG, pestañas, sinastría, exportación a PDF (html2canvas + jsPDF, cargados al exportar) y guardado en la nube.

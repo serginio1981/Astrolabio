@@ -44,7 +44,7 @@ node --test
 | --- | --- |
 | `src/head.html` | Título, fuentes y estilos (tokens de color para modo claro y oscuro) |
 | `src/body.html` | Estructura de pestañas y formularios |
-| `src/data.js` | Ciudades (lat, lon, zona IANA) y textos de interpretación |
+| `src/data.js` | Ciudades (lat, lon, zona IANA y región; incluye los 1.122 municipios de Colombia de [GeoNames](https://www.geonames.org/), CC BY 4.0) y textos de interpretación |
 | `src/engine.js` | Cálculo astronómico: planetas, Ascendente, MC, casas, aspectos, equilibrio |
 | `src/kin.js` | Kin maya del sistema Dreamspell (`kinMaya(y, mo, d)`) |
 | `src/app.js` | Interfaz: formularios, ruedas SVG, tablas, sinastría y compatibilidad |
